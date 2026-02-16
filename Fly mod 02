@@ -1,0 +1,109 @@
+--==============================
+-- FLY MOBILE FIX
+--==============================
+
+repeat task.wait() until game:IsLoaded()
+
+local player = game.Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local hum = char:WaitForChild("Humanoid")
+local hrp = char:WaitForChild("HumanoidRootPart")
+
+local gui = Instance.new("ScreenGui")
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- MENU BUTTON
+local toggle = Instance.new("TextButton")
+toggle.Size = UDim2.new(0,70,0,70)
+toggle.Position = UDim2.new(0,20,0.5,-35)
+toggle.Text = "MENU"
+toggle.Parent = gui
+
+-- FRAME
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0,230,0,180)
+frame.Position = UDim2.new(0.5,-115,0.5,-90)
+frame.BackgroundColor3 = Color3.fromRGB(40,40,40)
+frame.Visible = false
+frame.Parent = gui
+
+toggle.MouseButton1Click:Connect(function()
+	frame.Visible = not frame.Visible
+end)
+
+-- FLY BUTTON
+local flyBtn = Instance.new("TextButton")
+flyBtn.Size = UDim2.new(1,-20,0.3,0)
+flyBtn.Position = UDim2.new(0,10,0.2,0)
+flyBtn.Text = "BẬT BAY"
+flyBtn.Parent = frame
+
+-- SPEED
+local speedBox = Instance.new("TextBox")
+speedBox.Size = UDim2.new(1,-20,0.3,0)
+speedBox.Position = UDim2.new(0,10,0.6,0)
+speedBox.Text = "60"
+speedBox.Parent = frame
+
+--==============================
+-- FLY
+--==============================
+local flying = false
+local speed = 60
+local bv, bg
+local noclip
+
+local RunService = game:GetService("RunService")
+
+function startFly()
+	char = player.Character or player.CharacterAdded:Wait()
+	hum = char:WaitForChild("Humanoid")
+	hrp = char:WaitForChild("HumanoidRootPart")
+
+	bv = Instance.new("BodyVelocity", hrp)
+	bv.MaxForce = Vector3.new(9e9,9e9,9e9)
+
+	bg = Instance.new("BodyGyro", hrp)
+	bg.MaxTorque = Vector3.new(9e9,9e9,9e9)
+
+	noclip = RunService.Stepped:Connect(function()
+		for _,v in pairs(char:GetDescendants()) do
+			if v:IsA("BasePart") then
+				v.CanCollide = false
+			end
+		end
+	end)
+
+	while flying do
+		local cam = workspace.CurrentCamera
+		local moveDir = hum.MoveDirection
+		local lookY = cam.CFrame.LookVector.Y
+
+		local y = 0
+		if lookY > 0.3 then y = speed end
+		if lookY < -0.3 then y = -speed end
+
+		bv.Velocity = Vector3.new(moveDir.X*speed, y, moveDir.Z*speed)
+		bg.CFrame = cam.CFrame
+
+		task.wait()
+	end
+
+	bv:Destroy()
+	bg:Destroy()
+	noclip:Disconnect()
+end
+
+flyBtn.MouseButton1Click:Connect(function()
+	flying = not flying
+	flyBtn.Text = flying and "TẮT BAY" or "BẬT BAY"
+	if flying then
+		task.spawn(startFly)
+	end
+end)
+
+speedBox.FocusLost:Connect(function()
+	local num = tonumber(speedBox.Text)
+	if num then speed = num end
+end)
